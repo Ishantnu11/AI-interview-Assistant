@@ -1,7 +1,7 @@
 # Multi-stage Dockerfile for Render.com deployment
 # Builds React frontend and serves via FastAPI backend
 
-# Stage 1: Build React frontend 
+# Stage 1: Build React  
 FROM node:20-alpine AS frontend-build
 
 WORKDIR /app/frontend
