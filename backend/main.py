@@ -4,6 +4,7 @@ from pydantic import BaseModel
 import os
 from dotenv import load_dotenv
 import google.generativeai as genai
+from fastapi.staticfiles import StaticFiles
 
 load_dotenv()
 
@@ -17,6 +18,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Serve frontend build statically at root (SPA mode)
+app.mount("/", StaticFiles(directory="frontend/dist", html=True), name="static")
 
 # Initialize Gemini
 api_key = os.getenv("GEMINI_API_KEY")

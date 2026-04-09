@@ -1,0 +1,62 @@
+# Docker ignore file for efficient builds
+
+# Dependencies
+**/node_modules
+**/venv
+**/env
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Distribution / packaging
+.PDF
+.build
+.develop
+.eggs
+lib
+lib64
+parts
+sdist
+var
+wheels
+*.egg-info
+dist
+.vscode
+.idea
+
+# Logs
+logs
+*.log
+backend/server_log.txt
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Env
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Git
+.git
+
