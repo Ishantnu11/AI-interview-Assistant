@@ -42,27 +42,32 @@ def read_root():
 def get_system_prompt(job_role: str, interview_type: str) -> str:
     return f"You are an expert interviewer for a {job_role} position. Conducting a {interview_type} mock interview. Ask one professional question at a time."
 
-def get_working_model():
-    """Dynamically finds a working model name to avoid 404s."""
-    try:
-        # Preferred models in order
-        preferred = ["models/gemini-1.5-flash", "models/gemini-1.5-pro", "models/gemini-pro"]
-        all_models = [m.name for m in genai.list_models() if 'generateContent' in m.supported_generation_methods]
-        
-        for p in preferred:
-            if p in all_models:
-                return p
-        return all_models[0] if all_models else "gemini-1.5-flash"
-    except:
-        return "gemini-1.5-flash"
+import time
+
+# Hardcoded model to avoid wasting quota on list_models() calls
+MODEL_NAME = "gemini-2.0-flash"
+
+def call_with_retry(func, max_retries=3, base_delay=2):
+    """Call a Gemini API function with exponential backoff retry for rate limits."""
+    for attempt in range(max_retries):
+        try:
+            return func()
+        except Exception as e:
+            error_str = str(e)
+            is_rate_limit = "429" in error_str or "quota" in error_str.lower() or "resource" in error_str.lower()
+            if is_rate_limit and attempt < max_retries - 1:
+                delay = base_delay * (2 ** attempt)
+                print(f"Rate limited (attempt {attempt+1}/{max_retries}), retrying in {delay}s...")
+                time.sleep(delay)
+            else:
+                raise
 
 @app.post("/api/chat")
 async def chat_with_agent(request: InterviewRequest):
     if not api_key: return {"reply": "API Key Missing!"}
 
     try:
-        model_name = get_working_model()
-        model = genai.GenerativeModel(model_name=model_name)
+        model = genai.GenerativeModel(model_name=MODEL_NAME)
         
         system_prompt = get_system_prompt(request.job_role, request.interview_type)
         history = [
@@ -76,7 +81,7 @@ async def chat_with_agent(request: InterviewRequest):
 
         user_input = request.messages[-1].content
         chat = model.start_chat(history=history)
-        response = chat.send_message(user_input)
+        response = call_with_retry(lambda: chat.send_message(user_input))
         
         return {"reply": response.text}
     except Exception as e:
@@ -88,8 +93,9 @@ async def evaluate_interview(request: InterviewRequest):
     try:
         transcript = "\n".join([f"{msg.role.upper()}: {msg.content}" for msg in request.messages])
         prompt = f"Evaluate this interview for {request.job_role} in Markdown:\n\n{transcript}"
-        model = genai.GenerativeModel(get_working_model())
-        response = model.generate_content(prompt)
+        model = genai.GenerativeModel(MODEL_NAME)
+        response = call_with_retry(lambda: model.generate_content(prompt))
         return {"evaluation": response.text}
-    except:
-        return {"evaluation": "Evaluation error."}
+    except Exception as e:
+        print(f"Evaluation Error: {str(e)}")
+        return {"evaluation": f"Evaluation error: {str(e)[:100]}"}
